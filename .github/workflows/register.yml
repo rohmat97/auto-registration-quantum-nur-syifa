@@ -1,13 +1,8 @@
 name: QNS Auto Registration
 
 on:
-  # Registration opens 06.00 WIB (UTC+7), Sunday–Wednesday.
-  # 22:40 UTC Sat/Sun/Mon/Tue = 05:40 WIB Sun/Mon/Tue/Wed. Script then waits until it opens.
-  # Note: GitHub may delay scheduled runs by several minutes; starting early compensates.
-  schedule:
-    - cron: '40 22 * * 6,0,1,2'
-
-  # Manual trigger from the Actions tab (or via API / gh CLI)
+  # Manual trigger only (Actions tab, GitHub mobile app, API/phone shortcut, or gh CLI).
+  # No automatic schedule.
   workflow_dispatch:
     inputs:
       dry_run:
@@ -29,16 +24,21 @@ jobs:
     timeout-minutes: 75
     env:
       TZ: Asia/Jakarta
-      # Patient data: set as repository Variables (Settings > Secrets and variables > Actions > Variables).
-      # Fallback to defaults in src/config.js when unset.
-      NAMA_PASIEN: ${{ vars.NAMA_PASIEN }}
+      # Personal data (required): repository Secrets (Settings > Secrets and variables > Actions > Secrets).
+      NAMA_PASIEN: ${{ secrets.NAMA_PASIEN }}
+      # Optional: repository Variables; defaults in src/config.js when unset.
       JENIS_KELAMIN: ${{ vars.JENIS_KELAMIN }}
       KELUHAN: ${{ vars.KELUHAN }}
       KETERANGAN: ${{ vars.KETERANGAN }}
-      # Address is personal data: store as a Secret.
       ALAMAT: ${{ secrets.ALAMAT }}
+      # Optional email notification on success (store credentials as Secrets)
+      EMAIL_TO: ${{ secrets.EMAIL_TO }}
+      SMTP_HOST: ${{ vars.SMTP_HOST }}
+      SMTP_PORT: ${{ vars.SMTP_PORT }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASS: ${{ secrets.SMTP_PASS }}
       HEADLESS: 'true'
-      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      DRY_RUN: ${{ inputs.dry_run }}
       MAX_WAIT_MINUTES: ${{ inputs.max_wait_minutes || '45' }}
     steps:
       - uses: actions/checkout@v4

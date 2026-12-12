@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         QNS Auto Registration
 // @namespace    https://github.com/rohmat97/auto-registration-quantum-nur-syifa
-// @version      2.0.0
+// @version      2.1.0
 // @description  Linktree -> QNS form. Polls until registration opens, fills the form, clicks KIRIM PENDAFTARAN.
 // @author       rohmat97
 // @match        https://linktr.ee/QNS_Adiyusman*
@@ -14,9 +14,10 @@
   'use strict';
 
   const CONFIG = {
-    namaPasien: 'Rohmat Dasuki',
+    // Fill these in your local Tampermonkey copy only. Do NOT commit real data.
+    namaPasien: 'NAMA LENGKAP PASIEN',
     jenisKelamin: 'Laki-laki', // exact option text: "Laki-laki" | "Perempuan"
-    alamatLengkap: 'kp.cinunuk hilir rt 002 rw 004 ds.cinunuk kec.wanaraja kab. garut',
+    alamatLengkap: 'ALAMAT LENGKAP PASIEN',
     pilihanKeluhan: ['Lainnya'], // values: "Ginjal", "Kanker atau Benjolan", "Fungsi Syaraf", "Lainnya"
     keteranganKeluhan: '',
     linktreeButtonText: 'PENDAFTARAN TERAPI',
@@ -88,6 +89,7 @@
   }
 
   function setValue(el, value) {
+    if (!el || el.value === value) return;
     el.value = value;
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -104,8 +106,9 @@
     if (gOpt) setValue(gender, gOpt.value);
 
     const tgl = doc.getElementById('tanggalTerapi');
-    const firstDate = Array.from(tgl.options).find((o) => o.value !== '' && !o.disabled);
-    setValue(tgl, firstDate.value);
+    const avail = Array.from(tgl.options).filter((o) => o.value !== '' && !o.disabled);
+    const pick = avail.find((o) => o.value === tgl.value) || avail[0];
+    if (pick) setValue(tgl, pick.value);
 
     setValue(form.querySelector('textarea[name="alamat"]'), CONFIG.alamatLengkap);
 
@@ -117,7 +120,7 @@
     if (CONFIG.keteranganKeluhan) {
       setValue(form.querySelector('textarea[name="keterangan"]'), CONFIG.keteranganKeluhan);
     }
-    return firstDate.textContent.trim();
+    return pick ? pick.textContent.trim() : '';
   }
 
   function isOpen(doc) {
@@ -146,8 +149,9 @@
     const tick = () => {
       if (isSuccess(doc)) {
         const no = doc.getElementById('regNo')?.textContent || '';
-        setStatus(doc, `BERHASIL ✅ ${no}`, '#15803d');
+        setStatus(doc, `BERHASIL ✅ ${no} (mengunduh PDF...)`, '#15803d');
         doc.documentElement.dataset.qnsAuto = 'done';
+        doc.getElementById('pdfBtn')?.click();
         return; // stop
       }
 
@@ -168,6 +172,7 @@
       }
 
       if (!isOpen(doc)) {
+        fillForm(doc); // pre-fill / keep filled even while PENDAFTARAN BELUM DIBUKA
         const status = doc.getElementById('statusBox')?.textContent?.trim() || '...';
         setStatus(doc, `${status} — cek ulang tiap ${CONFIG.pollIntervalMs / 1000}s`, '#b45309');
         runInPage(doc, 'try{refreshPublic()}catch(e){}');
