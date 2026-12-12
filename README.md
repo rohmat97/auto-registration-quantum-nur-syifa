@@ -1,24 +1,29 @@
 # QNS Auto Registration (Tampermonkey Userscript)
 
-Tampermonkey userscript to automatically monitor the Quantum Nur Syifa (QNS) registration page, refresh while registration is closed, fill all required fields, and click **Kirim Pendaftaran**.
+Auto-registers for **Pendaftaran Terapi Quantum Nur Syifa (QNS)**.
 
-## What It Does
-1. **Auto-Refresh While Closed**: Checks for `PENDAFTARAN BELUM DIBUKA` or an empty **Tanggal Terapi** dropdown. If closed, reloads every `1.5s`.
-2. **Auto-Fill Form**:
+## Flow
+1. Open https://linktr.ee/QNS_Adiyusman. The script clicks **PENDAFTARAN TERAPI QUANTUM NUR SYIFA (QNS)** and opens it in the same tab.
+2. The form opens. It is a Google Apps Script web app shown inside a `*-script.googleusercontent.com` iframe.
+3. While the status says `PENDAFTARAN BELUM DIBUKA`, `DITUTUP`, or `KUOTA PENUH`, the script calls the page's own `refreshPublic()` every 1.5 seconds to check again. It does not reload the page.
+4. Once the status is `PENDAFTARAN DIBUKA` and a date is listed, it fills in:
    - **Nama Pasien**: `Rohmat Dasuki`
    - **Jenis Kelamin**: `Laki-laki`
-   - **Tanggal Terapi**: First available date option (skipping `Pilih tanggal terapi`)
+   - **Tanggal Terapi**: the first available date
    - **Alamat Lengkap**: `kp.cinunuk hilir rt 002 rw 004 ds.cinunuk kec.wanaraja kab. garut`
    - **Pilihan Keluhan**: `Lainnya`
-3. **Auto-Submit**: Clicks **Kirim Pendaftaran** immediately and sets a `sessionStorage` guard to avoid duplicate submissions in the same tab.
+5. It clicks **KIRIM PENDAFTARAN**. If the server rejects the submission, for example because the quota ran out, it tries again up to 3 times.
+6. When it shows `PENDAFTARAN BERHASIL`, the badge shows the register number (`QNS-xxxxx`) and the script stops.
 
 ## Setup
-1. Install the [Tampermonkey](https://www.tampermonkey.net/) browser extension.
-2. Create a new script in Tampermonkey and paste the contents of [`qns-auto-register.user.js`](./qns-auto-register.user.js).
-3. Replace the `@match` URL at the top of the script with your exact registration link:
-   ```js
-   // @match        https://your-actual-registration-link/*
-   ```
-4. Save the script (`Ctrl+S` / `Cmd+S`) and open the registration link.
+1. Install [Tampermonkey](https://www.tampermonkey.net/).
+2. **Chrome / Edge / Brave:** go to `chrome://extensions`, then Tampermonkey, then **Details**, and turn on **Allow User Scripts**. On older Chrome versions, turn on **Developer mode** instead.
+3. Click the Tampermonkey icon, then **Create a new script**. Paste in [`qns-auto-register.user.js`](./qns-auto-register.user.js) and save.
+4. Open https://linktr.ee/QNS_Adiyusman before 06.00 WIB and leave the tab open.
 
-> **Note:** To re-run the script in the same browser tab after a submission, open DevTools Console and run `sessionStorage.removeItem('qns_auto_register_submitted_v1')` or open a new tab.
+## Config
+Edit the `CONFIG` object at the top of the script:
+- `autoSubmit: false` fills the form but does not submit. Use this to test it.
+- `pollIntervalMs` sets how often the status is checked again. The default is 1500 ms.
+
+> Registration opens at **06.00 WIB**, Sunday through Wednesday (one day before the therapy date).
