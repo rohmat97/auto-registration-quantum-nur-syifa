@@ -8,10 +8,7 @@
     "node": ">=20.6"
   },
   "scripts": {
-    "setup": "npm install && npx playwright install chromium",
-    "start": "node --env-file-if-exists=.env src/register.js",
-    "dry-run": "DRY_RUN=true node --env-file-if-exists=.env src/register.js",
-    "headed": "HEADLESS=false node --env-file-if-exists=.env src/register.js"
+    "start": "node src/run.js"
   },
   "dependencies": {
     "playwright": "^1.49.0"

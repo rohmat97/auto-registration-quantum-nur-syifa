@@ -48,14 +48,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci || npm install
-
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
-      - name: Run registration
-        run: node src/register.js
+      - name: Run registration (auto-installs deps + Chromium)
+        run: npm start
 
       - name: Upload screenshots & result
         if: always()

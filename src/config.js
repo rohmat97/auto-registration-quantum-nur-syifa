@@ -1,4 +1,6 @@
 const env = process.env;
+const argv = process.argv.slice(2);
+const flag = (name) => argv.includes(`--${name}`);
 
 const bool = (v, def) => (v === undefined || v === '' ? def : /^(1|true|yes|on)$/i.test(v));
 const int = (v, def) => (v === undefined || v === '' || isNaN(Number(v)) ? def : Number(v));
@@ -23,8 +25,8 @@ export const config = {
   ),
 
   // Behaviour
-  dryRun: bool(env.DRY_RUN, false), // fill form but do not click KIRIM
-  headless: bool(env.HEADLESS, true),
+  dryRun: flag('dry-run') || bool(env.DRY_RUN, false), // fill form but do not click KIRIM
+  headless: flag('headed') ? false : bool(env.HEADLESS, true),
   pollIntervalMs: int(env.POLL_INTERVAL_MS, 1500),
   maxWaitMinutes: int(env.MAX_WAIT_MINUTES, 30), // how long to wait for registration to open
   maxSubmitAttempts: int(env.MAX_SUBMIT_ATTEMPTS, 3),

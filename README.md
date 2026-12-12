@@ -6,6 +6,7 @@ Automates the **Pendaftaran Terapi Quantum Nur Syifa (QNS)** registration. You c
 
 ## Project structure
 ```
+src/run.js                       Entry point (auto-setup + run)
 src/register.js                  Playwright runner (local + CI)
 src/config.js                    Config from env vars, with defaults
 .env.example                     Template for local config
@@ -17,14 +18,16 @@ output/                          Screenshots + result JSON (git-ignored)
 ## Run locally
 Requires Node.js 20.6 or newer.
 
+One command. It installs the dependencies and Chromium automatically the first time, then runs:
 ```bash
-npm run setup          # one time: install deps + Chromium
-cp .env.example .env   # optional: change patient data / behaviour
-
-npm run dry-run        # fills the form but does NOT submit (safe test)
-npm start              # real run: waits for opening, fills, submits
-npm run headed         # real run with a visible browser window
+npm start
 ```
+Optional flags:
+```bash
+npm start -- --dry-run   # fill the form, do NOT submit (safe test)
+npm start -- --headed    # show the browser window
+```
+To change the patient data or behaviour, copy `.env.example` to `.env` and edit it (optional).
 
 To start the real run before 06.00 WIB, run `npm start` around 05:45. It checks the status every 1.5 s for up to `MAX_WAIT_MINUTES` (default 30). It exits with `0` on success and `1` on failure. Screenshots and the result go to `output/`.
 
