@@ -120,13 +120,22 @@ async function main() {
     const deadline = Date.now() + config.maxWaitMinutes * 60_000;
     let state = await readState(frame);
     let lastStatus = '';
+    let lastHeartbeat = Date.now();
+    let checks = 0;
+    log(`Waiting for registration to open (checking every ${config.pollIntervalMs / 1000}s, max ${config.maxWaitMinutes} min)...`);
     while (true) {
+      checks++;
       state = await readState(frame);
       const open = state.status.toUpperCase().startsWith(OPEN_PREFIX) && !state.submitDisabled && state.dates.length;
       if (open) break;
       if (state.status !== lastStatus) {
         log(`Status: "${state.status}" | dates: ${state.dates.length}`);
         lastStatus = state.status;
+        lastHeartbeat = Date.now();
+      } else if (Date.now() - lastHeartbeat >= 30_000) {
+        const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+        log(`Still waiting... "${state.status}" | checks: ${checks} | gives up in ${Math.floor(left / 60)}m${left % 60}s`);
+        lastHeartbeat = Date.now();
       }
       if (Date.now() > deadline) {
         await saveArtifacts(page, 'timeout', state);
