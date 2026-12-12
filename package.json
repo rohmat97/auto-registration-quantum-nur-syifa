@@ -1,0 +1,19 @@
+{
+  "name": "auto-registration-quantum-nur-syifa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated QNS (Quantum Nur Syifa) therapy registration via Playwright. Runs locally or in CI.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "setup": "npm install && npx playwright install chromium",
+    "start": "node --env-file-if-exists=.env src/register.js",
+    "dry-run": "DRY_RUN=true node --env-file-if-exists=.env src/register.js",
+    "headed": "HEADLESS=false node --env-file-if-exists=.env src/register.js"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

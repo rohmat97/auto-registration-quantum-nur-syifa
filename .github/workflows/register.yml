@@ -1,0 +1,66 @@
+name: QNS Auto Registration
+
+on:
+  # Registration opens 06.00 WIB (UTC+7), Sunday–Wednesday.
+  # 22:40 UTC Sat/Sun/Mon/Tue = 05:40 WIB Sun/Mon/Tue/Wed. Script then waits until it opens.
+  # Note: GitHub may delay scheduled runs by several minutes; starting early compensates.
+  schedule:
+    - cron: '40 22 * * 6,0,1,2'
+
+  # Manual trigger from the Actions tab (or via API / gh CLI)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (fill form, do NOT submit)'
+        type: boolean
+        default: true
+      max_wait_minutes:
+        description: 'Max minutes to wait for registration to open'
+        type: string
+        default: '45'
+
+concurrency:
+  group: qns-registration
+  cancel-in-progress: false
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      TZ: Asia/Jakarta
+      # Patient data: set as repository Variables (Settings > Secrets and variables > Actions > Variables).
+      # Fallback to defaults in src/config.js when unset.
+      NAMA_PASIEN: ${{ vars.NAMA_PASIEN }}
+      JENIS_KELAMIN: ${{ vars.JENIS_KELAMIN }}
+      KELUHAN: ${{ vars.KELUHAN }}
+      KETERANGAN: ${{ vars.KETERANGAN }}
+      # Address is personal data: store as a Secret.
+      ALAMAT: ${{ secrets.ALAMAT }}
+      HEADLESS: 'true'
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+      MAX_WAIT_MINUTES: ${{ inputs.max_wait_minutes || '45' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run registration
+        run: node src/register.js
+
+      - name: Upload screenshots & result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qns-result-${{ github.run_id }}
+          path: output/
+          retention-days: 14

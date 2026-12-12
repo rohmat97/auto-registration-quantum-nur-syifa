@@ -1,29 +1,60 @@
-# QNS Auto Registration (Tampermonkey Userscript)
+# QNS Auto Registration
 
-Auto-registers for **Pendaftaran Terapi Quantum Nur Syifa (QNS)**.
+Automates the **Pendaftaran Terapi Quantum Nur Syifa (QNS)** registration. You can run it on your machine or trigger it from GitHub Actions.
 
-## Flow
-1. Open https://linktr.ee/QNS_Adiyusman. The script clicks **PENDAFTARAN TERAPI QUANTUM NUR SYIFA (QNS)** and opens it in the same tab.
-2. The form opens. It is a Google Apps Script web app shown inside a `*-script.googleusercontent.com` iframe.
-3. While the status says `PENDAFTARAN BELUM DIBUKA`, `DITUTUP`, or `KUOTA PENUH`, the script calls the page's own `refreshPublic()` every 1.5 seconds to check again. It does not reload the page.
-4. Once the status is `PENDAFTARAN DIBUKA` and a date is listed, it fills in:
-   - **Nama Pasien**: `Rohmat Dasuki`
-   - **Jenis Kelamin**: `Laki-laki`
-   - **Tanggal Terapi**: the first available date
-   - **Alamat Lengkap**: `kp.cinunuk hilir rt 002 rw 004 ds.cinunuk kec.wanaraja kab. garut`
-   - **Pilihan Keluhan**: `Lainnya`
-5. It clicks **KIRIM PENDAFTARAN**. If the server rejects the submission, for example because the quota ran out, it tries again up to 3 times.
-6. When it shows `PENDAFTARAN BERHASIL`, the badge shows the register number (`QNS-xxxxx`) and the script stops.
+**Flow:** https://linktr.ee/QNS_Adiyusman → click **PENDAFTARAN TERAPI QUANTUM NUR SYIFA (QNS)** → open the Apps Script form → wait until the status is `PENDAFTARAN DIBUKA` → fill the form → click **KIRIM PENDAFTARAN** → save a screenshot showing the register number.
 
-## Setup
-1. Install [Tampermonkey](https://www.tampermonkey.net/).
-2. **Chrome / Edge / Brave:** go to `chrome://extensions`, then Tampermonkey, then **Details**, and turn on **Allow User Scripts**. On older Chrome versions, turn on **Developer mode** instead.
-3. Click the Tampermonkey icon, then **Create a new script**. Paste in [`qns-auto-register.user.js`](./qns-auto-register.user.js) and save.
-4. Open https://linktr.ee/QNS_Adiyusman before 06.00 WIB and leave the tab open.
+## Project structure
+```
+src/register.js                  Playwright runner (local + CI)
+src/config.js                    Config from env vars, with defaults
+.env.example                     Template for local config
+.github/workflows/register.yml   GitHub Actions pipeline
+userscript/                      Optional Tampermonkey version (runs in your own browser)
+output/                          Screenshots + result JSON (git-ignored)
+```
 
-## Config
-Edit the `CONFIG` object at the top of the script:
-- `autoSubmit: false` fills the form but does not submit. Use this to test it.
-- `pollIntervalMs` sets how often the status is checked again. The default is 1500 ms.
+## Run locally
+Requires Node.js 20.6 or newer.
 
-> Registration opens at **06.00 WIB**, Sunday through Wednesday (one day before the therapy date).
+```bash
+npm run setup          # one time: install deps + Chromium
+cp .env.example .env   # optional: change patient data / behaviour
+
+npm run dry-run        # fills the form but does NOT submit (safe test)
+npm start              # real run: waits for opening, fills, submits
+npm run headed         # real run with a visible browser window
+```
+
+To start the real run before 06.00 WIB, run `npm start` around 05:45. It checks the status every 1.5 s for up to `MAX_WAIT_MINUTES` (default 30). It exits with `0` on success and `1` on failure. Screenshots and the result go to `output/`.
+
+## Run from the pipeline (GitHub Actions)
+The workflow is [`.github/workflows/register.yml`](.github/workflows/register.yml).
+
+- **Scheduled:** runs at **05:40 WIB on Sunday–Wednesday** (`cron: 40 22 * * 6,0,1,2` in UTC), then waits for the 06.00 opening.
+- **Manual:** go to the **Actions** tab, pick **QNS Auto Registration**, and click **Run workflow**. `dry_run` is **on by default** for manual runs.
+- **CLI:** `gh workflow run register.yml -f dry_run=false`
+- Screenshots and the result JSON are uploaded as a run artifact (`qns-result-<run_id>`).
+
+### Optional repository settings
+Go to **Settings → Secrets and variables → Actions**. Anything you leave unset uses the defaults in `src/config.js`.
+
+| Type | Name | Example |
+|---|---|---|
+| Variable | `NAMA_PASIEN` | `Rohmat Dasuki` |
+| Variable | `JENIS_KELAMIN` | `Laki-laki` |
+| Variable | `KELUHAN` | `Lainnya` (comma-separated) |
+| Variable | `KETERANGAN` | *(empty)* |
+| Secret | `ALAMAT` | full address |
+
+## Environment variables
+| Var | Default | Meaning |
+|---|---|---|
+| `DRY_RUN` | `false` | Fill the form without submitting |
+| `HEADLESS` | `true` | `false` shows the browser window |
+| `POLL_INTERVAL_MS` | `1500` | How often to check the status |
+| `MAX_WAIT_MINUTES` | `30` | How long to wait for registration to open |
+| `MAX_SUBMIT_ATTEMPTS` | `3` | How many times to retry if the server rejects the submission |
+| `FORM_URL` | Apps Script URL | Used if the Linktree step fails |
+
+> ⚠️ GitHub scheduled runs can start several minutes late when GitHub is busy. Starting at 05:40 leaves some buffer. For the best timing, run it locally as well.
